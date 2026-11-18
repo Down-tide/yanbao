@@ -9,9 +9,18 @@
  */
 
 import { IMAGES } from "./frames.js";
+import { MAX_FRAME } from "./logic.js";
 
 export function createSettingsPanel(React, scope, presenter) {
   const { useState, useEffect, useRef } = React;
+
+  /*
+   * 帧 → 照片名。必须除以 (length - 1)：
+   * 九张图对应 8 个间隔，除以 9 会让中间每一档都偏移一格，
+   * 图例显示的名字与实际背景图对不上。
+   */
+  const labelAt = (frame) =>
+    IMAGES[Math.min(IMAGES.length - 1, Math.max(0, Math.round((frame / MAX_FRAME) * (IMAGES.length - 1))))]?.label ?? "";
 
   /*
    * 自带的开关组件。
@@ -81,7 +90,7 @@ export function createSettingsPanel(React, scope, presenter) {
       key: "bindEffort",
       title: "绑定思考等级",
       description:
-        "开启后滑块同时修改模型的思考档位（松手时才提交）。关闭则只调外观，不碰模型设置。",
+        "开启后，输入框旁的滑块同时修改模型的思考档位（松手时才提交）；上面那条滑块只调外观，所以被限制在当前档位的几张照片之内。关闭则两条滑块都只调外观，不碰模型设置。",
     },
     {
       group: "强度轴",
@@ -139,19 +148,39 @@ export function createSettingsPanel(React, scope, presenter) {
     };
 
     /*
-     * 拖动设置页的强度滑块。
+     * 这条滑块只调外观，改不了模型的思考档位 —— DSH 的设置页插槽不带会话，
+     * 拿不到 modelDirectories。所以开启「绑定思考等级」时，把它限制在
+     * **当前档位覆盖的那几张照片**之内（区间由输入框旁的滑块写进 scope）。
      *
-     * 必须同时写进 scope —— 只调 presenter.setFrame() 的话，
-     * 这个位置只是"眼前的画面"，没有被持久化。一旦输入框旁的滑块
-     * 重新渲染（切窗口、换会话都会触发），它会读到旧的 skin.frame
-     * 并把画面拽回去，看起来就像"设置被还原了"。
+     * 不限制的话会出现：在这里拖到 low 的照片，界面和输入框旁的滑块都跟过去，
+     * 模型却还在 max —— 看起来像"调低了推理"，其实没有。
+     * 关掉绑定时不限制，九张图随便挑。
      */
+    const bound = snapshot.bindEffort && Array.isArray(snapshot.effortRange);
+    const [min, max] = bound ? snapshot.effortRange : [0, MAX_FRAME];
+
     const onSlide = (value) => {
-      const next = Number(value);
+      const next = Math.min(max, Math.max(min, Number(value)));
       setFrameState(next);
       presenter.setFrame(next);
+      /*
+       * 必须同时写进 scope —— 只调 presenter.setFrame() 的话，
+       * 这个位置只是"眼前的画面"，没有被持久化。一旦输入框旁的滑块
+       * 重新渲染（切窗口、换会话都会触发），它会读到旧的 skin.frame
+       * 并把画面拽回去，看起来就像"设置被还原了"。
+       */
       void scope.setFrame(next).catch(() => undefined);
     };
+
+    /* 档位变了（或开关了绑定）就把滑块收回区间内，不然指针会停在区间外。 */
+    useEffect(() => {
+      if (!bound) return;
+      const clamped = Math.min(max, Math.max(min, frame));
+      if (clamped === frame) return;
+      setFrameState(clamped);
+      presenter.setFrame(clamped);
+      void scope.setFrame(clamped).catch(() => undefined);
+    }, [bound, min, max, frame, presenter]);
 
     const groups = [...new Set(ROWS.map((row) => row.group))];
 
@@ -170,28 +199,24 @@ export function createSettingsPanel(React, scope, presenter) {
           React.createElement("input", {
             className: "ps-settings-panel__range",
             type: "range",
-            min: 0,
-            max: 240,
+            min,
+            max,
             step: 1,
-            value: frame,
+            value: Math.min(max, Math.max(min, frame)),
             "aria-label": "皮肤强度",
             onInput: (event) => onSlide(event.currentTarget.value),
           }),
           React.createElement(
             "div",
             { className: "ps-settings-panel__legend" },
-            React.createElement("span", null, IMAGES[0].label),
+            // 两端显示的是滑块真实能到的两头：绑定档位时就是这一档的首尾两张
+            React.createElement("span", null, labelAt(min)),
             React.createElement(
               "span",
               { className: "ps-settings-panel__legend-current" },
-              /*
- * 帧 → 锚点索引。必须除以 (length - 1)：
- * 九张图对应 8 个间隔，除以 9 会让中间每一档都偏移一格，
- * 图例显示的名字与实际背景图对不上。
- */
-              IMAGES[Math.min(IMAGES.length - 1, Math.round((frame / 240) * (IMAGES.length - 1)))]?.label ?? "",
+              labelAt(Math.min(max, Math.max(min, frame))),
             ),
-            React.createElement("span", null, IMAGES[IMAGES.length - 1].label),
+            React.createElement("span", null, labelAt(max)),
           ),
         ),
       ),

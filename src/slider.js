@@ -231,6 +231,31 @@ export function createSliderComponent(React) {
       void scope.update({ tierFrames: { ...tierFrames, [id]: saved } }).catch(() => undefined);
     }, [fine, skin.frame, modelKey, tierFrames, scope]);
 
+    /*
+     * 把当前已提交档位覆盖的帧区间写进 scope，供设置页的滑块限制自己。
+     *
+     * 为什么要这样绕一圈：设置页的滑块改不了模型档位（DSH 的
+     * settings.section / plugins.bundle.config 插槽都不带会话，拿不到
+     * modelDirectories），只有这里能知道真实档位。不限制的话，在设置页
+     * 跨档拖动会出现「皮肤显示 low、模型还在 max」。
+     *
+     * 必须放在下面那几个早返回之前：滑块被隐藏、或模型不支持档位时组件
+     * 返回 null，但只要还挂载着，这个 effect 就得继续同步区间。
+     */
+    useEffect(() => {
+      if (!enabled || !bindEffort || efforts.length < 2 || committedIndex < 0) {
+        if (skin.effortRange !== null) void scope.setEffortRange(null).catch(() => undefined);
+        return;
+      }
+      const r = ranges[committedIndex];
+      if (r === undefined) return;
+      const gaps = ANCHOR_COUNT - 1;
+      const range = [Math.round((r.start / gaps) * MAX_FRAME), Math.round((r.end / gaps) * MAX_FRAME)];
+      const prev = skin.effortRange;
+      if (prev !== null && prev[0] === range[0] && prev[1] === range[1]) return;
+      void scope.setEffortRange(range).catch(() => undefined);
+    }, [enabled, bindEffort, selectionKey, committedIndex, efforts.length, skin.effortRange, scope]);
+
     if (!enabled || skin.hideSlider) return null;
     // 绑定模式下，没有推理能力或只有一个档位的模型不显示滑块
     if (bindEffort && (reasoning === null || efforts.length < 2)) return null;

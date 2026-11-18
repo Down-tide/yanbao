@@ -41,7 +41,26 @@ export const DEFAULT_SETTINGS = Object.freeze({
    * 从模型菜单换档时回到那一档上次选的图，而不是区间中点。
    */
   tierFrames: Object.freeze({}),
+  /**
+   * 当前已提交档位覆盖的帧区间 [起, 止]；null = 未知或没绑定档位。
+   *
+   * 由输入框旁的滑块写入（只有它能从插槽拿到会话和模型档位），
+   * 设置页的滑块读它来把自己限制在当前档位内 —— 设置页改不了模型档位
+   * （DSH 的 settings.section 插槽不带会话），放任它跨档就会出现
+   * 「皮肤显示 low、模型还在 max」。
+   */
+  effortRange: null,
 });
+
+/** 校验 effortRange：必须是两个合法帧号、且起 ≤ 止。 */
+function cleanEffortRange(value) {
+  if (value === null) return null;
+  if (!Array.isArray(value) || value.length !== 2) return undefined;
+  const [start, end] = value;
+  const ok = (n) => typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= MAX_FRAME;
+  if (!ok(start) || !ok(end) || start > end) return undefined;
+  return [Math.round(start), Math.round(end)];
+}
 
 /** 校验 tierFrames；不合法的项丢掉，整体不是对象时返回 null。 */
 function cleanTierFrames(value) {
@@ -105,6 +124,13 @@ function parse(raw) {
     }
     const tierFrames = cleanTierFrames(record.values.tierFrames);
     if (tierFrames !== null) result.tierFrames = tierFrames;
+    /*
+     * effortRange 也持久化：设置页打开时输入框旁的滑块可能已经卸载，
+     * 读不到实时值。它只用来限制外观范围，滑块一挂载就会用真实档位覆盖；
+     * 校验不过就退回 null（不限制），不会卡住用户。
+     */
+    const effortRange = cleanEffortRange(record.values.effortRange);
+    if (effortRange !== undefined) result.effortRange = effortRange;
     return result;
   } catch {
     return null;
@@ -122,9 +148,17 @@ export function createPreferenceStore(options = {}) {
   let disposed = false;
   const listeners = new Set();
 
+  /** effortRange 是数组，不能按引用比；否则每次写入都当成「变了」，订阅者死循环。 */
+  const same = (key, value) => {
+    if (key !== "effortRange") return snapshot[key] === value;
+    const a = snapshot.effortRange;
+    if (a === null || value === null) return a === value;
+    return a[0] === value[0] && a[1] === value[1];
+  };
+
   const emit = (patch) => {
     if (disposed) return;
-    const changed = Object.entries(patch).some(([key, value]) => snapshot[key] !== value);
+    const changed = Object.entries(patch).some(([key, value]) => !same(key, value));
     if (!changed) return;
     snapshot = { ...snapshot, ...patch };
     for (const listener of listeners) listener();
@@ -162,11 +196,15 @@ export function createPreferenceStore(options = {}) {
         if (cleanTierFrames(value) === null) throw new TypeError("Invalid photo-skin tierFrames");
         continue;
       }
+      if (key === "effortRange") {
+        if (cleanEffortRange(value) === undefined) throw new TypeError("Invalid photo-skin effortRange");
+        continue;
+      }
       if (!PERSISTENT_KEYS.includes(key) || typeof value !== "boolean") {
         throw new TypeError(`Invalid photo-skin setting: ${key}`);
       }
     }
-    const changed = Object.entries(patch).some(([k, v]) => snapshot[k] !== v);
+    const changed = Object.entries(patch).some(([k, v]) => !same(k, v));
     if (!changed) return;
     const values = { ...snapshot, ...patch };
     persist(values);
@@ -187,6 +225,11 @@ export function createPreferenceStore(options = {}) {
     /** 只写强度（写 localStorage，不改动其它开关）。 */
     async setFrame(frame) {
       return update({ frame: frame === null ? null : Math.round(frame) });
+    },
+
+    /** 由输入框旁的滑块写入当前档位覆盖的帧区间；传 null 表示不限制。 */
+    async setEffortRange(range) {
+      return update({ effortRange: range === null ? null : [Math.round(range[0]), Math.round(range[1])] });
     },
 
     dispose() {
