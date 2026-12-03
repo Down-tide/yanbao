@@ -170,7 +170,12 @@ export function apply(ctx) {
       {
         name: "settings.section",
         id: "yanbao-settings",
-        order: 46,
+        /*
+         * 45 而不是 46：滑动变祖也用 46。DSH 设置栏只按 order 排序，
+         * 同值时按插件注册的先后，而注册先后取决于哪个插件的脚本先加载完，
+         * 每次刷新都可能不同。错开一位，言宝固定排在滑动变祖上面。
+         */
+        order: 45,
         label: () => DISPLAY_NAME,
       },
       function YanbaoSettingsPage(props) {

@@ -297,7 +297,16 @@ function lightPalette(base, accent, v) {
     "blur-sidebar": "10px",
     "sidebar-veil": rgb(paper, 0.32),
     "center-veil": rgb(paper, 0.12),
-    backdrop: hex(shade(base, 0.35)),
+    /*
+     * 照片背后的底色：用 DSH 浅色主题色板里的浅灰（--dsw-static-neutral-bluish-100）。
+     * 照片不透明时完全看不到它；「空闲时淡化」把照片调成半透明后，
+     * 透出来的就是它，效果近似「照片叠在 DSH 原来的浅色底上」。
+     *
+     * 演进：shade(base, 0.35) 中灰 rgb(105,105,110) 太暗；shade(base, 0.7)
+     * 浅灰 rgb(186,186,188) 用户不满意；纯白 #ffffff 用户确认方向对但亮过头；
+     * 现在降一档到 DSH 色板的 rgb(235,238,242)。
+     */
+    backdrop: "#ebeef2",
     /*
      * 浅色模式下遮罩是**白色**的，只负责把照片往亮推一点。
      * 不能给太高 —— 一处给 0.42、衬底再给 0.66，两次叠加就把人冲没了。
