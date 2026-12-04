@@ -7,7 +7,7 @@
  *   running  模型正在跑   → 提亮，人物回到画面里
  *   preview  正在拖滑块   → 全亮，同时阅读衬底临时变淡，方便看清当前这张
  *
- * 透明度起初沿用它的 PRESETS（0.32 / 0.69 / 1）；之后用户把运行时提到 0.85。
+ * 透明度起初沿用它的 PRESETS（0.32 / 0.69 / 1）；之后用户把运行时提到 0.85、空闲时降到 0.2。
  *
  * 和滑动变祖的差异：
  *   - 它的人物是右侧一块羽化过边缘的图，缩到 0.9 像「往后退」；
@@ -25,7 +25,8 @@
  * 肉眼看不出来。
  */
 export const MOTION_PRESETS = Object.freeze({
-  idle: Object.freeze({ opacity: "0.32" }),
+  // 原为 0.32（沿用滑动变祖）；底色改成浅灰后用户把空闲时调到 0.2
+  idle: Object.freeze({ opacity: "0.2" }),
   // 原为 0.69（沿用滑动变祖）；用户希望运行时照片更清楚，对比过 0.8 后定为 0.85
   running: Object.freeze({ opacity: "0.85" }),
   preview: Object.freeze({ opacity: "1" }),
