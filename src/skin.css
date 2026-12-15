@@ -411,7 +411,9 @@ body[data-photo-skin="on"] [class$="_newSession"]:hover {
 }
 
 /* 选中态导航行：用强调色的一条细边做提示，而不是整块变色 */
-body[data-photo-skin="on"] [class*="_panelActive"] {
+/* DSH 0.3 起侧栏选中项的类名改成 _panelEntryActive，两个都保留 */
+body[data-photo-skin="on"] [class*="_panelActive"],
+body[data-photo-skin="on"] [class*="_panelEntryActive"] {
   background: var(--ps-hover) !important;
   box-shadow: inset 2px 0 0 0 var(--ps-accent);
 }
@@ -429,6 +431,8 @@ body[data-photo-skin="on"] [class*="_panelActive"] {
 body[data-photo-skin="on"] [class*="_markdown"],
 body[data-photo-skin="on"] [class*="_markdown"] *,
 body[data-photo-skin="on"] [class*="_bubbleUser"],
+/* DSH 0.3 起用户气泡是 primitives 的 UserMessageBubble，带稳定属性 data-message-bubble */
+body[data-photo-skin="on"] [data-message-bubble],
 body[data-photo-skin="on"] [class*="_panelRow"],
 body[data-photo-skin="on"] [class*="_sessionRow"] {
   text-shadow: var(--ps-text-shadow);

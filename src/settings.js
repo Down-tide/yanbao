@@ -105,13 +105,6 @@ export function createSettingsPanel(React, scope, presenter) {
       title: "隐藏输入框旁的滑块",
       description: "隐藏后仍然可以用设置页里的滑块调整强度。",
     },
-    {
-      group: "共存",
-      key: "takeoverLiang",
-      title: "与「滑动变祖」互斥",
-      description:
-        "开启时，本皮肤启用会自动把「滑动变祖」的开关关掉，避免两个滑块并排、两套配色打架。关闭后需要你手动停用其中一个。",
-    },
   ];
 
   return function PhotoSkinSettings(props) {

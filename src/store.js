@@ -21,7 +21,6 @@ const PERSISTENT_KEYS = [
   "particles", // 星尘粒子
   "motion", // 空闲淡化
   "mask", // 背景遮罩（对标滑动变祖）
-  "takeoverLiang", // 与滑动变祖互斥
 ];
 
 export const DEFAULT_SETTINGS = Object.freeze({
@@ -33,7 +32,6 @@ export const DEFAULT_SETTINGS = Object.freeze({
   particles: true,
   motion: true,
   mask: true,
-  takeoverLiang: true,
   /** 上次的强度（0..240）；null = 还没设过，跟随模型档位。 */
   frame: null,
   /**

@@ -9,9 +9,6 @@
  *   - conversation.input.right  输入框右侧的强度滑块（含推理档位）
  *   - settings.section          设置 → 言宝
  *   - plugins.bundle.config     侧栏 插件 → 言宝
- *
- * 与「滑动变祖」互斥：见 exclusive.js —— 必须先写键再派发 StorageEvent，
- * 只写键在同一个文档里是没用的（storage 事件只在其他文档触发）。
  */
 
 import { createPreferenceStore } from "./store.js";
@@ -19,7 +16,6 @@ import { SkinPresenter } from "./presenter.js";
 import { createSliderComponent } from "./slider.js";
 import { createSettingsPanel } from "./settings.js";
 import { setAssetPrefix, useProgressive } from "./frames.js";
-import { installExclusivity, restoreLiangSkin } from "./exclusive.js";
 import { PACKAGE_ID } from "./logic.js";
 import { SKIN_CSS } from "./skin.js";
 
@@ -27,7 +23,7 @@ export const name = "yanbao";
 
 const DISPLAY_NAME = "言宝";
 
-/** 输入框插槽里用；与「滑动变祖」的 liang-intensity-control 不冲突。 */
+/** 输入框插槽里滑块条目的 id。 */
 const SLOT_ID = "yanbao-intensity-control";
 
 export const inject = ["slots", "sessions", "modelDirectories", "locale"];
@@ -88,33 +84,6 @@ export function apply(ctx) {
     sync();
     return () => unsubscribe();
   }, `${PACKAGE_ID}: settings sync`);
-
-  // ── 与「滑动变祖」互斥 ──
-  const getSettings = () => scope.getSnapshot();
-  ctx.effect(() => installExclusivity(getSettings, scope), `${PACKAGE_ID}: liang exclusivity`);
-
-  /*
-   * 把之前替用户关掉的「滑动变祖」还回去。两个时机都要接：
-   *   1. 用户在设置里停用言宝、或关掉互斥开关 —— 订阅里处理；
-   *   2. 插件整体被卸载 —— 走 effect 的清理函数。
-   * 只做第一件事的话，卸载言宝之后对方会一直停着。
-   */
-  ctx.effect(() => {
-    /*
-     * 恢复的时机被限定得很窄：只有「言宝停用」或「互斥开关关闭」才还回去。
-     * 注意这里**不能**在 takeoverLiang 为 true 时也调用 restore ——
-     * 那会和 installExclusivity 的接管逻辑打架（一边关一边开）。
-     */
-    const maybeRestore = () => {
-      const settings = scope.getSnapshot();
-      if (!settings.enabled || !settings.takeoverLiang) restoreLiangSkin();
-    };
-    const unsubscribe = scope.subscribe(maybeRestore);
-    return () => {
-      unsubscribe();
-      restoreLiangSkin();
-    };
-  }, `${PACKAGE_ID}: liang restore`);
 
   /*
    * ── 组件 ──

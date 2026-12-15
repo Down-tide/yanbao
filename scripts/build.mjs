@@ -24,7 +24,6 @@ const MODULES = [
   "frames.js",
   "store.js",
   "effort.js",
-  "exclusive.js",
   "stardust.js",
   "motion.js",
   "presenter.js",
